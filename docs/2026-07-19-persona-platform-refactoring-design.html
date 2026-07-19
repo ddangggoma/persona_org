@@ -1,0 +1,599 @@
+<title>페르소나 플랫폼 리팩토링 상세 설계안</title>
+<style>
+  :root {
+    --bg: #F6F7F5;
+    --surface: #FFFFFF;
+    --surface-2: #EFF2EE;
+    --ink: #212925;
+    --muted: #5D6862;
+    --faint: #8B948E;
+    --line: #DBE1DC;
+    --line-strong: #B9C3BC;
+    --accent: #0E6B5B;
+    --accent-ink: #0A5246;
+    --accent-soft: #E2EEEA;
+    --mod: #96610F;
+    --mod-soft: #F5EAD3;
+    --keep: #55635B;
+    --keep-soft: #E8EBE8;
+    --danger: #A03A2E;
+    --danger-soft: #F4E3E0;
+    --code-bg: #EDF1EE;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131816;
+      --surface: #1A211E;
+      --surface-2: #202823;
+      --ink: #E3E9E5;
+      --muted: #9AA69F;
+      --faint: #6F7A74;
+      --line: #2A332E;
+      --line-strong: #3D4842;
+      --accent: #53B49E;
+      --accent-ink: #7BCBB8;
+      --accent-soft: #16342C;
+      --mod: #D8A458;
+      --mod-soft: #362A15;
+      --keep: #A9B4AD;
+      --keep-soft: #262E29;
+      --danger: #D57A6C;
+      --danger-soft: #3A211D;
+      --code-bg: #222B26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #131816; --surface: #1A211E; --surface-2: #202823; --ink: #E3E9E5;
+    --muted: #9AA69F; --faint: #6F7A74; --line: #2A332E; --line-strong: #3D4842;
+    --accent: #53B49E; --accent-ink: #7BCBB8; --accent-soft: #16342C;
+    --mod: #D8A458; --mod-soft: #362A15; --keep: #A9B4AD; --keep-soft: #262E29;
+    --danger: #D57A6C; --danger-soft: #3A211D; --code-bg: #222B26;
+  }
+  :root[data-theme="light"] {
+    --bg: #F6F7F5; --surface: #FFFFFF; --surface-2: #EFF2EE; --ink: #212925;
+    --muted: #5D6862; --faint: #8B948E; --line: #DBE1DC; --line-strong: #B9C3BC;
+    --accent: #0E6B5B; --accent-ink: #0A5246; --accent-soft: #E2EEEA;
+    --mod: #96610F; --mod-soft: #F5EAD3; --keep: #55635B; --keep-soft: #E8EBE8;
+    --danger: #A03A2E; --danger-soft: #F4E3E0; --code-bg: #EDF1EE;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 0 24px 96px; }
+
+  code, .path, .score {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.86em;
+    background: var(--code-bg);
+    border-radius: 4px;
+    padding: 1px 5px;
+    white-space: nowrap;
+  }
+  .score { font-variant-numeric: tabular-nums; }
+
+  /* ── 헤더 ─────────────────────────── */
+  header.doc {
+    border-bottom: 2px solid var(--ink);
+    padding: 56px 0 28px;
+    margin-bottom: 8px;
+  }
+  .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .eyebrow::before { content: ""; width: 26px; height: 2px; background: var(--accent); }
+  header.doc h1 {
+    font-size: clamp(26px, 4.5vw, 36px); line-height: 1.3;
+    letter-spacing: -0.02em; margin: 14px 0 10px; text-wrap: balance; font-weight: 800;
+  }
+  .subtitle { color: var(--muted); max-width: 62ch; margin: 0 0 20px; }
+  .meta { display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  /* ── 목차 ─────────────────────────── */
+  nav.toc {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1px; background: var(--line); border: 1px solid var(--line);
+    border-radius: 8px; overflow: hidden; margin: 28px 0 0;
+  }
+  nav.toc a {
+    background: var(--surface); padding: 12px 16px; text-decoration: none;
+    color: var(--ink); font-size: 13.5px; font-weight: 600; display: flex; gap: 10px;
+  }
+  nav.toc a:hover { background: var(--accent-soft); }
+  nav.toc a:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  nav.toc .n { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+  /* ── 섹션 ─────────────────────────── */
+  section { margin-top: 64px; }
+  .sec-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--line-strong); padding-bottom: 10px; }
+  .sec-head .n {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; font-weight: 700; color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  section h2 { font-size: 21px; letter-spacing: -0.01em; margin: 0; font-weight: 800; text-wrap: balance; }
+  section h3 { font-size: 16px; margin: 34px 0 10px; font-weight: 700; }
+  section h3 .tag { font-size: 11px; vertical-align: 2px; margin-left: 8px; }
+  p { max-width: 68ch; }
+  .lead { color: var(--muted); margin-top: 14px; }
+  ul { padding-left: 20px; max-width: 68ch; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--accent); }
+
+  /* ── 칩 ─────────────────────────── */
+  .chip {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    padding: 2px 9px; border-radius: 999px; white-space: nowrap; line-height: 1.7;
+  }
+  .chip.new  { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent); }
+  .chip.done { background: var(--accent); color: var(--bg); border: 1px solid var(--accent); }
+  .chip.mod  { background: var(--mod-soft); color: var(--mod); border: 1px solid var(--mod); }
+  .chip.keep { background: var(--keep-soft); color: var(--keep); border: 1px solid var(--line-strong); }
+  .chip.gap  { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+
+  /* ── 표 ─────────────────────────── */
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--surface); }
+  th {
+    text-align: left; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); background: var(--surface-2);
+    padding: 9px 14px; border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  td .sub { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+  /* ── 갭 카드 ─────────────────────── */
+  .gap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin: 18px 0; }
+  .gap-card { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--danger); border-radius: 8px; padding: 16px 18px; }
+  .gap-card h4 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; }
+  .gap-card h4 .gid { color: var(--danger); font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .gap-card p { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .gap-card .fix { font-size: 12.5px; color: var(--accent-ink); font-weight: 600; }
+  .gap-card .fix::before { content: "→ "; }
+
+  /* ── 아키텍처 계층 ─────────────────── */
+  .stack { display: flex; flex-direction: column; gap: 8px; margin: 18px 0; }
+  .layer { display: grid; grid-template-columns: 118px 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .layer .lname {
+    background: var(--surface-2); padding: 12px 14px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.04em; color: var(--accent-ink); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 2px; justify-content: center;
+  }
+  .layer .lname small { color: var(--faint); font-weight: 500; letter-spacing: 0; }
+  .layer .lbody { padding: 10px 14px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+  .cell { border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 9px; background: var(--bg); font-size: 12.5px; white-space: nowrap; }
+  .cell.hl { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+
+  /* ── 루프 다이어그램 ────────────────── */
+  .flow-wrap { overflow-x: auto; padding: 4px 0; }
+  .flow { display: flex; align-items: center; gap: 0; min-width: max-content; margin: 14px 0 4px; }
+  .node {
+    border: 1.5px solid var(--line-strong); background: var(--surface); border-radius: 8px;
+    padding: 8px 13px; font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.45;
+  }
+  .node small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; }
+  .node.gate { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .node.loop { border-color: var(--mod); background: var(--mod-soft); color: var(--mod); }
+  .arr { padding: 0 8px; color: var(--faint); font-weight: 700; }
+  .loopline { display: flex; align-items: center; gap: 8px; margin: 6px 0 0 40px; color: var(--mod); font-size: 12px; font-weight: 600; min-width: max-content; }
+  .loopline::before { content: "↺"; font-size: 15px; }
+
+  /* ── 콜아웃 ─────────────────────── */
+  .callout { border: 1px solid var(--accent); border-left-width: 3px; background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; margin: 18px 0; font-size: 13.5px; max-width: none; }
+  .callout b { color: var(--accent-ink); }
+  .callout.warn { border-color: var(--mod); background: var(--mod-soft); }
+  .callout.warn b { color: var(--mod); }
+
+  /* ── 체크리스트 ────────────────────── */
+  .checks { list-style: none; padding: 0; max-width: none; }
+  .checks li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); margin: 0; font-size: 13.5px; }
+  .checks li::before { content: "☐"; color: var(--accent); font-size: 15px; line-height: 1.5; }
+
+  footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--line-strong); font-size: 12.5px; color: var(--faint); display: flex; gap: 18px; flex-wrap: wrap; }
+</style>
+
+<main>
+<header class="doc">
+  <div class="eyebrow">Persona Review Framework · 전체 검토 &amp; 리팩토링</div>
+  <h1>페르소나 플랫폼 리팩토링 상세 설계안</h1>
+  <p class="subtitle">기술전략팀 연구팀장 페르소나가 기술 센싱 · 업체 분석 · 기술전략 보고서를 디벨롭하고,
+  점수 미달 시 <b>정보를 추가 취합·정리하여 재평가</b>하는 루프를 최적으로 수행하기 위해
+  — 현행 리포지토리 전체를 검토한 진단과 파일 단위 수정 명세.</p>
+  <div class="meta">
+    <span>작성일 <b>2026-07-19</b></span>
+    <span>대상 <b>persona_org 리포지토리 전체 (페르소나 21종 · 스킬 5종 · 템플릿 6종)</b></span>
+    <span>상태 <b>설계 — Phase 0 구현 완료</b></span>
+  </div>
+  <nav class="toc" aria-label="목차">
+    <a href="#s1"><span class="n">1</span>전체 검토 결과 — 진단</a>
+    <a href="#s2"><span class="n">2</span>리팩토링 명세 (파일별)</a>
+    <a href="#s3"><span class="n">3</span>목표 아키텍처 (6계층)</a>
+    <a href="#s4"><span class="n">4</span>정보 보강 루프 상세</a>
+    <a href="#s5"><span class="n">5</span>신규 컴포넌트 명세</a>
+    <a href="#s6"><span class="n">6</span>업무별 파이프라인</a>
+    <a href="#s7"><span class="n">7</span>구현 로드맵</a>
+    <a href="#s8"><span class="n">8</span>수용 기준 · 리스크</a>
+  </nav>
+</header>
+
+<!-- ═══════════ 1. 진단 ═══════════ -->
+<section id="s1">
+  <div class="sec-head"><span class="n">01</span><h2>전체 검토 결과 — 진단</h2></div>
+  <p class="lead">리포지토리 전 파일(README, CLAUDE.md, registry, 루브릭·템플릿 6종, 스킬 5종, 페르소나 21종 + 에이전트)을 검토했다.
+  기존 프레임워크는 <b>"완성된 문서를 평가·개선"</b>하는 데 최적화되어 있고 그 부분은 견고하다.
+  목표 업무인 <b>"자료를 만들어가며 정보를 채우는"</b> 워크플로에는 아래 6개 갭이 있다.</p>
+
+  <h3>유지할 자산 <span class="chip keep">KEEP</span></h3>
+  <ul>
+    <li><b>페르소나 3종 세트 규약</b> (정의 ↔ registry ↔ 에이전트) — 정합성 관리가 이미 체계적</li>
+    <li><b>루브릭 공통 규칙</b> — 축별 %채점×배점, 가중 평균(상3/중2/하1), Hard Gate 40%, 루프 종료 조건(점수 정체 Δ&lt;+2 2회)</li>
+    <li><b>정직성 원칙</b> — 점수 무조정, 기준 불변, CONDITIONAL은 실패가 아닌 정직한 보고, 근거 없는 사실 생성 금지(TODO 플레이스홀더)</li>
+    <li><b>CTO 테마 메모리</b> — 발언 축적 → 3회+ 반복 시 관점 승격이라는 메모리 수명주기</li>
+  </ul>
+
+  <h3>해소할 갭 <span class="chip gap">GAP</span></h3>
+  <div class="gap-grid">
+    <div class="gap-card">
+      <h4><span class="gid">G1</span>루프의 액션이 "서술 수정" 하나뿐</h4>
+      <p><span class="path">persona-review</span> 4단계는 문서 문장을 고치고 없는 정보는 <span class="path">[TODO]</span>로 남긴다.
+      그 TODO를 <b>채우러 가는 주체와 절차가 없어</b>, 정보가 부족한 자료는 루프를 돌아도 점수가 정체된다.</p>
+      <div class="fix">/persona-develop 정보 보강 루프 신설 (§4)</div>
+    </div>
+    <div class="gap-card">
+      <h4><span class="gid">G2</span>루브릭 단일 하드코딩</h4>
+      <p><span class="path">scoring-rubric.md</span>가 review 스킬 1단계, 전 에이전트 준비 절차, <span class="path">review-template.md</span> 축 표에
+      각각 하드코딩되어 있다. 센싱·업체·디벨롭용 <b>루브릭 다중화가 구조적으로 불가</b>.</p>
+      <div class="fix">루브릭 파라미터화 — --rubric 옵션 + 템플릿 축 동적화 (§2)</div>
+    </div>
+    <div class="gap-card">
+      <h4><span class="gid">G3</span>사실 수집 계층 부재</h4>
+      <p>페르소나는 문서 내용만 근거로 판단한다. 센싱·업체 검토에 필수인 <b>외부 사실의 수집·저장·공유 구조가 없고</b>,
+      수집을 페르소나에게 시키면 "페르소나는 정확도를 올리지 않는다"는 리서치 결론(P1)과 충돌한다.</p>
+      <div class="fix">evidence/ 근거 계층 신설 — IRL + 수집 로그 (§5.3)</div>
+    </div>
+    <div class="gap-card">
+      <h4><span class="gid">G4</span>작성자 페르소나 부재 · 작성=평가 미분리</h4>
+      <p>자료를 "만드는" 실무 페르소나가 없어 작성은 무페르소나 오케스트레이터가 수행했다.
+      자기 선호 편향(P6) 차단 규칙도 명문화되어 있지 않았다.</p>
+      <div class="fix">연구팀장 페르소나 + registry 분리 규칙 — 구현 완료 (§5.5)</div>
+    </div>
+    <div class="gap-card">
+      <h4><span class="gid">G5</span>판단 이력이 CTO 메모리에 국한</h4>
+      <p>센싱 선정/탈락, 업체 판정, 디벨롭 결과의 <b>이력 축적 구조가 없어</b> 같은 대상 재검토 시 과거 판단이 유실되고
+      중복 조사가 발생한다.</p>
+      <div class="fix">logs/sensing-log.md 판단 이력 일반화 (§5.3)</div>
+    </div>
+    <div class="gap-card">
+      <h4><span class="gid">G6</span>다건 비교 편향 통제 부재</h4>
+      <p>현행은 문서 1건 평가 전용. 센싱 후보·업체 여러 건을 서열화하면 <b>위치 편향</b>(제시 순서가 결과를 왜곡)에
+      정면 노출된다.</p>
+      <div class="fix">[M2] 비교 프로토콜 — 독립 채점 + 양방향 검증 (§5.4)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 2. 리팩토링 명세 ═══════════ -->
+<section id="s2">
+  <div class="sec-head"><span class="n">02</span><h2>리팩토링 명세 — 파일별 수정 사항</h2></div>
+  <p class="lead">기존 동작을 깨지 않는 것이 제1 조건이다. 모든 수정은 <b>기본값 유지 + 옵션 추가</b> 방식이며,
+  옵션 미지정 시 현행과 완전히 동일하게 동작해야 한다.</p>
+
+  <div class="scroll"><table>
+    <thead><tr><th>파일</th><th>조치</th><th>변경 내용</th><th>갭</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="path">personas/_templates/review-template.md</span></td>
+        <td><span class="chip mod">수정</span></td>
+        <td>① 정량 평가 표의 축 6열을 <b>"호출 시 지정된 루브릭의 축을 그대로 사용"</b>으로 파라미터화 (기본 scoring-rubric — 현행 표는 예시로 유지)<br>
+        ② 지적사항 표에 <b>유형 열 추가</b>: <span class="path">INFO</span>(정보 공백 — 무슨 정보가 없는지·어디서 구할지 명시) / <span class="path">EDIT</span>(서술·구조 문제). 이 분류가 루프 분기의 근거 데이터가 된다</td>
+        <td>G1 G2</td>
+      </tr>
+      <tr>
+        <td><span class="path">.claude/agents/persona-*.md</span> <span class="sub">전 21종 공통 수정</span></td>
+        <td><span class="chip mod">수정</span></td>
+        <td>① 준비 절차 2의 "정량 평가 → scoring-rubric" 고정 참조를 <b>"호출 프롬프트가 지정한 루브릭 (기본 scoring-rubric)"</b>으로 교체<br>
+        ② 수행 원칙에 근거 규율 1줄 추가: <b>"evidence 패키지가 제공되면 그 밖의 사실을 스스로 생성해 인용하지 않는다"</b></td>
+        <td>G2 G3</td>
+      </tr>
+      <tr>
+        <td><span class="path">.claude/skills/persona-review/SKILL.md</span></td>
+        <td><span class="chip mod">수정</span></td>
+        <td>① <span class="path">--rubric &lt;scoring|sensing|vendor|develop&gt;</span> 옵션 신설<br>
+        ② 3단계 REVISE 분기에서 지적 유형 집계: <b>INFO 지적이 다수(과반)면 문서 수정 대신 <span class="path">/persona-develop</span> 재진입을 제안</b> — 서술 수정으로 정보 공백을 가리는 경로 차단</td>
+        <td>G1 G2</td>
+      </tr>
+      <tr>
+        <td><span class="path">.claude/skills/persona-draft/SKILL.md</span></td>
+        <td><span class="chip mod">수정</span></td>
+        <td>① 3단계 초안 작성의 관점 주체를 <b>연구팀장 페르소나</b>로 명시 (출처 병기·미확보 명시 규율 승계)<br>
+        ② <span class="path">--input</span>으로 develop 산출물(+evidence 링크)을 받는 "센싱 보고/업체 검토 보고" 유형 추가<br>
+        ③ 4단계 평가 패널에 최소 1명의 비(非)audience 페르소나 포함 규칙</td>
+        <td>G1 G4</td>
+      </tr>
+      <tr>
+        <td><span class="path">.claude/skills/persona-manage/SKILL.md</span></td>
+        <td><span class="chip mod">수정</span></td>
+        <td>ingest 대상에 <b>디벨롭/센싱 루프의 반복 지적 패턴</b> 추가 — 같은 취지의 INFO 지적이 3회+ 쌓이면 연구팀장 메모리(반복 지적 패턴)로 승격 제안 (CTO 승격 규칙과 동형)</td>
+        <td>G5</td>
+      </tr>
+      <tr>
+        <td><span class="path">personas/registry.md</span></td>
+        <td><span class="chip done">완료</span></td>
+        <td>연구팀장 항목 + 자동 선택 규칙 7 "자료 작성의 기본 작성자 = 연구팀장, 평가 패널에 작성자 불포함". <b>잔여</b>: 센싱/업체 기본 패널 규칙 1행 추가 <span class="chip mod">수정</span></td>
+        <td>G4</td>
+      </tr>
+      <tr>
+        <td><span class="path">personas/_templates/scoring-rubric.md</span></td>
+        <td><span class="chip mod">수정</span></td>
+        <td>내용 불변. "점수 산출 규칙·판정과 루프 규칙" 절에 <b>"모든 루브릭 공통 규칙"</b>임을 명시해 신규 루브릭 3종이 상속하는 구조로 (축 정의만 각 파일이 소유)</td>
+        <td>G2</td>
+      </tr>
+      <tr>
+        <td><span class="path">personas/tech-strategy-research-lead.md</span> <span class="sub">+ 에이전트 + changelog</span></td>
+        <td><span class="chip done">완료</span></td>
+        <td>연구팀장 v1.0 — 정보 충족도·출처 품질·분석 깊이·균형성 관점의 자료 디벨롭 실무 작성자 (§5.5)</td>
+        <td>G4</td>
+      </tr>
+      <tr>
+        <td><span class="path">_templates/develop-rubric.md · sensing-rubric.md · vendor-rubric.md</span></td>
+        <td><span class="chip new">신설</span></td>
+        <td>작업 유형별 평가 축 3종 — 공통 규칙 상속, 축만 교체 (§5.1~5.2, 2026-07-10 설계 §5)</td>
+        <td>G2</td>
+      </tr>
+      <tr>
+        <td><span class="path">.claude/skills/persona-develop/SKILL.md</span></td>
+        <td><span class="chip new">신설</span></td>
+        <td>자료 디벨롭 + 정보 보강 루프 — 본 설계의 중심 (§4)</td>
+        <td>G1 G3</td>
+      </tr>
+      <tr>
+        <td><span class="path">persona-sensing · persona-vendor</span> <span class="sub">스킬 2종</span></td>
+        <td><span class="chip new">신설</span></td>
+        <td>센싱 후보 다건 선정 / 업체 검토·비교 (2026-07-10 설계 §4 그대로, 근거 저장만 evidence 구조로 통일)</td>
+        <td>G6</td>
+      </tr>
+      <tr>
+        <td><span class="path">evidence/ · logs/sensing-log.md</span></td>
+        <td><span class="chip new">신설</span></td>
+        <td>근거 계층(IRL + 수집 로그) / 판단 이력 (§5.3)</td>
+        <td>G3 G5</td>
+      </tr>
+      <tr>
+        <td><span class="path">CLAUDE.md · README.md</span></td>
+        <td><span class="chip mod">수정</span></td>
+        <td>신규 스킬 3종·디렉터리(evidence/, logs/, sensing/)·루브릭 3종 반영, 파이프라인(§6) 사용법 추가</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout"><b>변경하지 않는 것</b> — 페르소나 기존 20종의 정의, opinion/panel 스킬 본체, 루브릭 공통 규칙(배점 방식·Hard Gate·루프 종료 조건),
+  산출물 네이밍 규약, "점수 무조정·기준 불변·충돌 보존" 원칙. 리팩토링은 이 원칙들을 <b>확장 대상에도 똑같이 적용되게 만드는 작업</b>이지, 원칙 자체를 바꾸는 작업이 아니다.</div>
+</section>
+
+<!-- ═══════════ 3. 아키텍처 ═══════════ -->
+<section id="s3">
+  <div class="sec-head"><span class="n">03</span><h2>목표 아키텍처 — 6계층</h2></div>
+  <p class="lead">리팩토링 완료 시점의 플랫폼 전경. 강조 표시가 이번에 신설·수정되는 컴포넌트다.</p>
+
+  <div class="stack">
+    <div class="layer"><div class="lname">L1 페르소나<small>판단 주체</small></div>
+      <div class="lbody"><span class="cell">경영진 7</span><span class="cell">조직장 8</span><span class="cell">사업부장 5</span><span class="cell hl">연구팀장 (작성자) ✓</span><span class="cell">작성자·평가자 분리 규칙 ✓</span></div></div>
+    <div class="layer"><div class="lname">L2 기준<small>루브릭</small></div>
+      <div class="lbody"><span class="cell">scoring (문서·공통 규칙)</span><span class="cell hl">develop (정보 충족)</span><span class="cell hl">sensing (선정)</span><span class="cell hl">vendor (업체)</span></div></div>
+    <div class="layer"><div class="lname">L3 절차<small>스킬</small></div>
+      <div class="lbody"><span class="cell">opinion</span><span class="cell">panel</span><span class="cell">review (+--rubric)</span><span class="cell">draft (+체인)</span><span class="cell">manage (+승격)</span><span class="cell hl">develop</span><span class="cell hl">sensing</span><span class="cell hl">vendor</span></div></div>
+    <div class="layer"><div class="lname">L4 근거<small>Evidence</small></div>
+      <div class="lbody"><span class="cell hl">evidence/&lt;주제&gt;/irl.md (정보 요구 목록)</span><span class="cell hl">sources.md (수집 로그: 출처등급·기준시점)</span></div></div>
+    <div class="layer"><div class="lname">L5 메모리<small>이력</small></div>
+      <div class="lbody"><span class="cell">페르소나 메모리 섹션</span><span class="cell">CTO 테마 메모리 8</span><span class="cell hl">logs/sensing-log.md (판단 이력)</span></div></div>
+    <div class="layer"><div class="lname">L6 산출물</div>
+      <div class="lbody"><span class="cell">reviews/</span><span class="cell">drafts/</span><span class="cell">revisions/</span><span class="cell">minutes/</span><span class="cell hl">sensing/</span><span class="cell hl">evidence/</span><span class="cell hl">logs/</span></div></div>
+  </div>
+
+  <h3>플랫폼 불변식 (모든 스킬이 지켜야 하는 규칙)</h3>
+  <ul>
+    <li><b>판단·사실 분리</b> — 사실은 L4에서만 생산·갱신되고, L1 페르소나는 L4 위에서 판단만 한다. 페르소나 에이전트 도구가 <span class="path">Read/Grep/Glob</span>으로 제한된 것은 의도된 설계로 유지한다 (수집은 오케스트레이터의 리서치 단계가 수행)</li>
+    <li><b>점수 주권</b> — 점수는 L1이 산출, 오케스트레이터는 가중 평균 계산만</li>
+    <li><b>기준 불변</b> — 루프 중 L2(루브릭·threshold·패널) 변경 금지. 단, 척도(IRL)는 정직하게 성장 가능</li>
+    <li><b>이력 의무</b> — 모든 판정은 L5에 1줄 이력을 남기고, 시작 시 L5를 조회한다 (중복 조사·판단 유실 방지)</li>
+  </ul>
+</section>
+
+<!-- ═══════════ 4. 정보 보강 루프 ═══════════ -->
+<section id="s4">
+  <div class="sec-head"><span class="n">04</span><h2>정보 보강 루프 — <span class="path">/persona-develop</span></h2></div>
+  <p class="lead">요청의 핵심: <b>"점수를 산정하여 일정 수준 이하면 정보를 추가 취합·정리하여 다시 평가."</b>
+  기존 review 루프가 <i>서술</i>을 고치는 루프라면, develop 루프는 <i>정보</i>를 채우는 루프다. 루프 1회마다 새로운 외부 정보가 유입되는 것이 성립 조건이다.</p>
+
+  <div class="flow-wrap">
+    <div class="flow">
+      <div class="node">1 요구 정의<small>유형·audience·목차</small></div><span class="arr">→</span>
+      <div class="node">2 IRL 작성<small>필요 정보 목록화</small></div><span class="arr">→</span>
+      <div class="node">3 초기 수집<small>검색·자료 → 수집 로그</small></div><span class="arr">→</span>
+      <div class="node">4 정리·작성<small>연구팀장 관점</small></div><span class="arr">→</span>
+      <div class="node gate">5 패널 평가<small>develop-rubric · 작성자 제외</small></div><span class="arr">→</span>
+      <div class="node gate">PASS<small>≥75 · Gate 없음</small></div><span class="arr">→</span>
+      <div class="node">8 산출<small>+IRL 현황 +이력</small></div>
+    </div>
+    <div class="loopline">REVISE&nbsp;→&nbsp;<span class="node loop" style="display:inline-block">6 정보 갭 분석<small>지적 → IRL 매핑 → 수집 질의</small></span>&nbsp;<span class="arr">→</span>&nbsp;<span class="node loop" style="display:inline-block">7 추가 수집·통합<small>신규 사실 수 기록</small></span>&nbsp;<span class="arr">→</span>&nbsp;5로 재평가 (회차 +1)</div>
+  </div>
+
+  <h3>루프를 성립시키는 3개 장치</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>장치</th><th>역할</th><th>규칙</th></tr></thead>
+    <tbody>
+      <tr><td><b>IRL</b> <span class="sub">Information Requirements List — 정보 요구 목록</span></td>
+        <td>"이 자료의 결론에 필요한 정보"를 2단계에서 먼저 명세. 정보 충족도 축의 채점 근거이자 갭 분석의 좌표계</td>
+        <td>항목 상태: 충족/부분/미충족/확보 불가. 충족률 조작 금지(항목 삭제 대신 "철회"+사유). 루프 중 신규 항목 추가는 허용 — 기준은 불변, 척도는 성장</td></tr>
+      <tr><td><b>지적 유형 분류</b> <span class="sub">INFO / EDIT</span></td>
+        <td>평가자가 낮은 점수의 원인을 "부족한 정보"(INFO)와 "서술 문제"(EDIT)로 구분 — REVISE 액션을 결정</td>
+        <td>INFO 지적은 반드시 <b>무슨 정보가, 어디서</b> 구해질 수 있는지 명시. 축 1~3(충족도·신뢰도·최신성) 저점 = 수집 대상, 축 4~6 = 재정리 대상</td></tr>
+      <tr><td><b>수확 체감 중단</b></td>
+        <td>검색으로 해결 불가한 정보(내부 데이터·비공개)를 무한히 파는 공회전 방지</td>
+        <td>연속 2회 루프에서 신규 사실 유입 0건 → 중단, CONDITIONAL + "확보 불가 목록"(담당 부서 이관 제안). <b>못 구한 정보를 지어내 점수를 올리는 경로는 없다</b></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>인자</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>인자</th><th>기본값</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">--type</span></td><td class="num">auto</td><td><span class="path">sensing | vendor | tech-report</span> — 산출 구조·평가 패널 프리셋 선택</td></tr>
+      <tr><td><span class="path">--threshold</span></td><td class="num">75</td><td>정보 완성 게이트. 보고 직전 최종 게이트는 review(80)가 별도 담당 — 이중 게이트로 목적 분리</td></tr>
+      <tr><td><span class="path">--max-loops</span></td><td class="num">3</td><td>최대 보강 루프 (점수 정체 Δ&lt;+2 2회 시 조기 중단 — 기존 규칙 상속)</td></tr>
+      <tr><td><span class="path">--audience</span></td><td class="num">—</td><td>최종 보고 대상 — 목차 설계에 시그니처 질문 반영, 평가 패널 합류</td></tr>
+      <tr><td><span class="path">--input / --no-research</span></td><td class="num">—</td><td>보유 자료 지정 / 외부 수집 없이 정리만 (갭은 TODO로만 표시)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ═══════════ 5. 신규 컴포넌트 ═══════════ -->
+<section id="s5">
+  <div class="sec-head"><span class="n">05</span><h2>신규 컴포넌트 명세</h2></div>
+
+  <h3>5.1 develop-rubric — 자료 디벨롭 평가 축 <span class="chip new">신설</span></h3>
+  <p>공통 규칙(%채점×배점 · 가중 평균 · Hard Gate 40% · 5구간 채점 가이드)은 scoring-rubric에서 상속하고 축만 교체한다.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>평가 축</th><th>배점</th><th>앵커 질문</th><th>저점 시 액션</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td><b>정보 충족도</b> Coverage</td><td class="num score">25</td><td>IRL 대비 충족률. 핵심 주장마다 지지 정보가 있는가. 미확보가 명시됐는가</td><td rowspan="3" style="background:var(--accent-soft); color:var(--accent-ink); font-weight:600">정보 보강<br>(6→7단계 수집)</td></tr>
+      <tr><td class="num">2</td><td><b>근거 신뢰도</b> Source Quality</td><td class="num score">20</td><td>출처 병기율 · 1차 출처 비율 · 교차 확인. <b>40% 미만 = Hard Gate</b></td></tr>
+      <tr><td class="num">3</td><td><b>최신성</b> Recency</td><td class="num score">10</td><td>기준 시점 명시. 낡은 데이터의 무비판 재인용 여부</td></tr>
+      <tr><td class="num">4</td><td><b>분석 깊이</b> Insight</td><td class="num score">20</td><td>나열이 아닌 비교·해석·So-What. 읽고 나면 판단이 서는가</td><td rowspan="3" style="background:var(--mod-soft); color:var(--mod); font-weight:600">재정리<br>(재작성 항목)</td></tr>
+      <tr><td class="num">5</td><td><b>균형성</b> Balance</td><td class="num score">10</td><td>반대 근거·부정 신호 수집 여부. 체리피킹 흔적</td></tr>
+      <tr><td class="num">6</td><td><b>구조·전달력</b> Clarity &amp; Reuse</td><td class="num score">15</td><td>요약 완결성 · 재사용 가능한 정리(표·매트릭스)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>5.2 sensing-rubric · vendor-rubric <span class="chip new">신설</span></h3>
+  <p>2026-07-10 설계 §5의 배점표를 그대로 채택한다 — 센싱: 신호 강도 20 · 전략 적합성 20 · 파급력/신규성 20 · 시급성 15 · 확보 가능성 15 · 정보 신뢰도 10.
+  업체: 기술 역량 25 · 사업 안정성 15 · 협력 적합성 20 · 경제성 15 · IP·계약 리스크 15 · 레퍼런스 10 (+ 목적별 가중 프리셋: 공동연구/라이선싱/투자/구매).</p>
+
+  <h3>5.3 Evidence 계층 + 판단 이력 <span class="chip new">신설</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>파일</th><th>스키마</th><th>규칙</th></tr></thead>
+    <tbody>
+      <tr><td><span class="path">evidence/&lt;주제slug&gt;/irl.md</span></td>
+        <td>ID · 필요 정보 · 지지 대상(주장/질문) · 예상 출처 · 상태 · 채운 출처</td>
+        <td>연구팀장이 작성·갱신. develop/sensing/vendor가 공유 — 같은 주제 재조사 방지</td></tr>
+      <tr><td><span class="path">evidence/&lt;주제slug&gt;/sources.md</span></td>
+        <td><span class="path">- [수집일 | 출처등급 | 출처] 사실 (기준시점)</span> append-only</td>
+        <td>출처 등급: 공식 발표 &gt; 심사 논문·특허 &gt; 산업 리포트 &gt; 언론 &gt; 블로그. 판단·수식어 금지, 사실만. 본문의 모든 수치가 여기로 추적돼야 함</td></tr>
+      <tr><td><span class="path">logs/sensing-log.md</span></td>
+        <td><span class="path">- [일자 | ID | 대상 | 유형] 판정 — 사유 1줄. 리포트 링크</span></td>
+        <td>탈락에는 <b>재검토 조건</b> 명시. 스킬은 시작 시 조회(중복 차단·과거 판단 제시), 종료 시 기록</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>5.4 다건 비교 프로토콜 [M2] <span class="chip new">신설</span></h3>
+  <ul>
+    <li><b>독립 채점 우선</b> — 후보별 채점 시 다른 후보의 점수·존재를 프롬프트에 넣지 않는다. 서열은 채점 후 계산</li>
+    <li><b>pairwise는 검증용</b> — 인접 순위 점수차 &lt;5점인 쌍만, A/B·B/A 양방향 각 1회. 결과가 갈리면 동률 처리("판별 불가" 명기)</li>
+    <li><b>목록 제시 시 순서 랜덤화</b> — 페르소나마다 다른 순서로 (1차 스크리닝 등 목록 제시가 불가피한 단계)</li>
+  </ul>
+
+  <h3>5.5 연구팀장 페르소나 <span class="chip done">구현 완료</span></h3>
+  <p><span class="path">tech-strategy-research-lead</span> v1.0 — "주장 이전에 정보를 완성하는 사람".
+  관점: 정보 충족도 → 출처 품질 → 분석 깊이(So-What) → 균형성 → 속도-완성도 균형.
+  기존 <span class="path">tech-strategy-lead</span>(팀장)는 로드맵·IP <b>판단자</b>, 연구팀장은 그 재료를 만드는 <b>작성자·정보 품질 책임자</b>로 상보 관계.
+  자료 디벨롭의 기본 작성자이며, <b>자기 자료의 평가 패널에는 서지 않는다</b> (registry 규칙 7 — 반영 완료).</p>
+</section>
+
+<!-- ═══════════ 6. 파이프라인 ═══════════ -->
+<section id="s6">
+  <div class="sec-head"><span class="n">06</span><h2>업무별 파이프라인 — 스킬 체인</h2></div>
+  <p class="lead">연구팀장이 만들고(안쪽 루프: 정보를 채움), 패널이 게이트한다(바깥 루프: 서술을 다듬음).
+  review에서 INFO 지적이 과반이면 revise 대신 develop 재진입을 제안한다 — 두 루프가 목적을 침범하지 않게.</p>
+
+  <div class="scroll"><table>
+    <thead><tr><th>업무</th><th>스킬 체인</th><th>작성 → 평가</th></tr></thead>
+    <tbody>
+      <tr><td><b>센싱 정보 선정</b> <span class="sub">후보 다건 → 등급</span></td>
+        <td><span class="path">/persona-sensing</span> (1차 게이트 → 독립 채점 → 검증 → S/A/B/탈락) → S등급 → <span class="path">/persona-develop --type sensing</span></td>
+        <td>연구팀장 → OI임원·기술전략팀장·테마 조직장</td></tr>
+      <tr><td><b>업체 분석</b></td>
+        <td><span class="path">/persona-develop --type vendor</span> (프로필·근거 완성) → <span class="path">/persona-vendor</span> (Build-Buy-Partner 판정)</td>
+        <td>연구팀장 → OI임원·CTO·CFO</td></tr>
+      <tr><td><b>기술전략 보고서</b></td>
+        <td><span class="path">/persona-develop --type tech-report</span> (정보 완성, 게이트 75) → <span class="path">/persona-draft --input</span> (보고 구조화) → <span class="path">/persona-review --threshold 80</span> (최종 게이트)</td>
+        <td>연구팀장 → 기술전략팀장·CTO·audience</td></tr>
+      <tr><td><b>기존 자료 보강</b></td>
+        <td><span class="path">/persona-develop &lt;기존 파일&gt;</span> — 기존 자료에서 IRL을 역산한 뒤 루프 진입</td>
+        <td>동일</td></tr>
+      <tr><td><b>빠른 의견·토론</b></td>
+        <td><span class="path">/persona-opinion</span> · <span class="path">/persona-panel</span> — 변경 없음</td>
+        <td>—</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ═══════════ 7. 로드맵 ═══════════ -->
+<section id="s7">
+  <div class="sec-head"><span class="n">07</span><h2>구현 로드맵</h2></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Phase</th><th>작업</th><th>산출 파일</th><th>상태</th></tr></thead>
+    <tbody>
+      <tr><td class="num"><b>0</b></td><td>연구팀장 페르소나 3종 세트 + registry 작성자·평가자 분리 규칙</td>
+        <td><span class="path">tech-strategy-research-lead.md</span> 외 3</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td class="num"><b>1</b></td><td>기준·양식: 루브릭 3종(develop/sensing/vendor), evidence 양식(irl·sources 템플릿), 판단 이력 초기화, scoring-rubric 공통 규칙 명시</td>
+        <td><span class="path">_templates/</span> 5개 · <span class="path">logs/</span> · <span class="path">evidence/</span></td><td><span class="chip new">예정</span></td></tr>
+      <tr><td class="num"><b>2</b></td><td>스킬: <span class="path">/persona-develop</span> 신설 → review(--rubric·INFO 분기)/draft(체인·작성 주체)/에이전트 21종(루브릭 파라미터화·근거 규율)/review-template(유형 열) 일괄 수정 → sensing·vendor 스킬 → CLAUDE.md 갱신</td>
+        <td>스킬 3 신설 · 스킬 3 + 에이전트 21 + 템플릿 1 수정</td><td><span class="chip new">예정</span></td></tr>
+      <tr><td class="num"><b>3</b></td><td>검증: ① tech-report 디벨롭 — 루프 2회+에서 IRL 충족률·점수 동반 상승 확인 ② 확보 불가 정보 주제 — 수확 체감 중단·CONDITIONAL 정직 보고 확인 ③ 센싱→업체→보고서 전체 체인 ④ 기존 5스킬 무회귀 확인 → README 갱신</td>
+        <td>시나리오 테스트 리포트 · README</td><td><span class="chip new">예정</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><b>순서가 중요한 이유</b> — 에이전트 21종의 루브릭 파라미터화(Phase 2)는 루브릭 파일이 존재(Phase 1)해야 참조 무결성이 유지되고,
+  develop 스킬은 evidence 양식이 먼저 있어야 산출 위치가 성립한다. Phase 내 작업은 병렬 가능, Phase 간은 순차.</div>
+</section>
+
+<!-- ═══════════ 8. 수용 기준 · 리스크 ═══════════ -->
+<section id="s8">
+  <div class="sec-head"><span class="n">08</span><h2>수용 기준 · 리스크</h2></div>
+
+  <h3>수용 기준 (전 항목 충족 시 리팩토링 완료)</h3>
+  <ul class="checks">
+    <li>한 번의 <span class="path">/persona-develop</span> 호출로 IRL 작성 → 수집 → 작성 → 평가 → (미달 시) 갭 분석 → 추가 수집 → 재평가가 자동 진행된다</li>
+    <li>REVISE마다 실제로 새 외부 정보가 유입되며(수집 로그 증가), 서술만 고쳐 점수를 올리는 경로가 없다</li>
+    <li>산출물의 모든 수치·사실이 수집 로그로 추적된다 — 출처 없는 사실 0건</li>
+    <li>확보 불가 정보는 지어내지 않고 CONDITIONAL + 확보 불가 목록(담당 부서 이관 제안)으로 보고된다</li>
+    <li>작성자(연구팀장)가 자기 자료를 채점하는 경로가 없다</li>
+    <li>동일 주제 재작업 시 기존 evidence·판단 이력이 재사용된다 (중복 수집 방지)</li>
+    <li>동일 후보 목록을 순서만 바꿔 실행해도 등급이 뒤집히지 않는다 (위치 편향 통제)</li>
+    <li>기존 5개 스킬이 옵션 미지정 시 현행과 완전히 동일하게 동작한다 (무회귀)</li>
+  </ul>
+
+  <h3>리스크</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>리스크</th><th>완화</th></tr></thead>
+    <tbody>
+      <tr><td>검색으로 해결 불가한 정보를 계속 파는 루프 공회전</td><td>IRL "확보 불가" 상태 + 수확 체감 중단(연속 2회 무유입) + 담당 부서 이관 제안</td></tr>
+      <tr><td>웹 수집 정보의 품질 편차·환각성 출처</td><td>출처 등급 체계 + 근거 신뢰도 Hard Gate + 1차 출처 확인 원칙(연구팀장 시그니처 질문)</td></tr>
+      <tr><td>평가자가 정보 공백 대신 문체를 지적해 루프가 재작성으로 표류</td><td>축 1~3 저점 시 "부족한 정보 명시" 강제(INFO 유형) — 평가 프롬프트 특칙</td></tr>
+      <tr><td>IRL 비대화로 충족률이 영원히 낮음</td><td>신규 항목은 "핵심 주장 지지 여부"로 필수/참고 구분, 충족률은 필수 기준 산정</td></tr>
+      <tr><td>에이전트 21종 일괄 수정 시 표현 불일치</td><td>공통 문구를 확정해 동일 적용 + Phase 3 ④ 무회귀 확인, changelog 일괄 기록</td></tr>
+      <tr><td>develop(75) / review(80) 이중 게이트 혼동</td><td>리포트 머리에 게이트 종류 표기 — develop=정보 완성, review=보고 품질</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <span>persona_org · docs/2026-07-19-persona-platform-refactoring-design.html</span>
+  <span>선행: 리서치 P1~P10 (07-10) · 센싱/업체 설계 (07-10) · 플랫폼 통합 설계 (07-19)</span>
+</footer>
+</main>
