@@ -12,6 +12,7 @@
 | `cfo` | CFO | `personas/cfo.md` | `persona-cfo` | 예산, 투자, ROI, 비용, 재무, 손익, CAPEX/OPEX, 인건비, 수익성 |
 | `coo` | COO | `personas/coo.md` | `persona-coo` | 실행, 운영, 조직, 프로세스, 일정, 공급망, 양산, 품질, 협업 체계 |
 | `tech-strategy-lead` | 기술전략팀장 | `personas/tech-strategy-lead.md` | `persona-tech-strategy-lead` | 기술 로드맵, 포트폴리오, 기술 트렌드, IP 전략, 표준화, 경쟁사 기술 분석 |
+| `tech-strategy-research-lead` | 기술전략팀 연구팀장 | `personas/tech-strategy-research-lead.md` | `persona-tech-strategy-research-lead` | 기술 센싱 조사, 업체 분석, 경쟁사 분석, 자료 작성, 정보 수집, 출처 검증, 벤치마킹, 시장 조사, 동향 보고서 |
 | `open-innovation-officer` | Open Innovation/센싱/소싱 담당 임원 | `personas/open-innovation-officer.md` | `persona-open-innovation-officer` | 오픈 이노베이션, 스타트업, 대학 협력, 기술 소싱, 센싱, CVC, 파트너십, 라이선싱 |
 | `pmo-head` | 과제관리 부서장 | `personas/pmo-head.md` | `persona-pmo-head` | 과제 기획, 과제 관리, 마일스톤, 게이트 심사, 리소스 배분, 성과 지표, 일정 관리 |
 
@@ -61,4 +62,5 @@ CTO 페르소나 호출 시 주제에 해당하는 메모리 파일을 함께 �
 4. 연구 과제/기술 문서에는 **CTO + 해당 테마 조직장 + PMO**를 기본 포함한다.
 5. 사업화/상품 문서에는 **해당 사업부장 + CFO**를 기본 포함한다.
 6. 전사 전략 문서에는 **CEO + CTO + CFO + COO**를 기본 포함한다.
-7. 선택 결과(페르소나 + 관련도 + 선택 사유)를 출력 서두에 명시한다.
+7. 자료 작성/디벨롭 작업(센싱 리포트, 업체 분석, 기술전략 보고서)의 **기본 작성자는 `tech-strategy-research-lead`** 로 하고, 평가 패널에는 작성자를 포함하지 않는다 (작성자·평가자 분리).
+8. 선택 결과(페르소나 + 관련도 + 선택 사유)를 출력 서두에 명시한다.
